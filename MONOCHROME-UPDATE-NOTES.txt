@@ -1,0 +1,25 @@
+NERO MUSIC - MONOCHROME THEME FOUNDATION
+
+This update begins the monochrome interface conversion while preserving the existing
+Flutter application structure and functionality.
+
+Updated in lib/main.dart:
+- Replaced the former red/pink accent tokens with white and muted-grey monochrome tokens.
+- Set the dark OLED background to #0D0D0F and charcoal surfaces to #202024.
+- Reworked both light and dark ThemeData palettes to use neutral monochrome colours.
+- Added consistent rounded outlined cards, monochrome input fields, chips, switches,
+  navigation styling, dividers, and floating snackbars.
+- Adjusted prominent controls and the subscription banner so text/icons remain legible
+  against the new white/grey surfaces.
+- Kept the existing Home, Explore, Library, Earnings, Profile, Supabase authentication,
+  music search, preview playback, local library storage, and checkout integration code.
+
+Validation:
+- The archive structure and source edits were checked in this environment.
+- Flutter and Dart SDK executables are not installed here, so dart format, flutter analyze,
+  flutter test, and release APK build were not run locally.
+- Run the existing GitHub Actions workflow to perform the authoritative validation.
+
+This is the monochrome theme foundation, not a claim that every screen has already been
+individually rebuilt to match every reference screenshot. Further screen-specific layout
+work can proceed after this foundation passes CI.
