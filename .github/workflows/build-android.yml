@@ -45,7 +45,7 @@ jobs:
             echo "Existing Android project preserved."
           fi
 
-      - name: Configure Android permissions and Nero deep link
+      - name: Configure Android permissions and deep link
         shell: bash
         run: |
           python3 - <<'PY'
@@ -53,26 +53,28 @@ jobs:
           import xml.etree.ElementTree as ET
 
           manifest = Path("android/app/src/main/AndroidManifest.xml")
+
           if not manifest.is_file():
-              raise SystemExit("AndroidManifest.xml was not found.")
+              raise SystemExit("AndroidManifest.xml not found.")
 
           android = "http://schemas.android.com/apk/res/android"
           ET.register_namespace("android", android)
+
           tree = ET.parse(manifest)
           root = tree.getroot()
 
-          required_permissions = (
+          permissions = [
               "android.permission.INTERNET",
               "android.permission.ACCESS_NETWORK_STATE",
-          )
+          ]
 
-          existing_permissions = {
+          existing = {
               node.get(f"{{{android}}}name")
               for node in root.findall("uses-permission")
           }
 
-          for permission in required_permissions:
-              if permission not in existing_permissions:
+          for permission in permissions:
+              if permission not in existing:
                   ET.SubElement(
                       root,
                       "uses-permission",
@@ -80,14 +82,16 @@ jobs:
                   )
 
           application = root.find("application")
+
           if application is None:
-              raise SystemExit("Manifest has no application element.")
+              raise SystemExit("Application element not found.")
 
           application.set(
-              f"{{{android}}}label", "Nero Music"
+              f"{{{android}}}label",
+              "Nero Music"
           )
 
-          launcher_activity = None
+          launcher = None
 
           for activity in application.findall("activity"):
               for intent_filter in activity.findall("intent-filter"):
@@ -95,6 +99,7 @@ jobs:
                       item.get(f"{{{android}}}name")
                       for item in intent_filter.findall("action")
                   }
+
                   categories = {
                       item.get(f"{{{android}}}name")
                       for item in intent_filter.findall("category")
@@ -104,28 +109,25 @@ jobs:
                       "android.intent.action.MAIN" in actions
                       and "android.intent.category.LAUNCHER" in categories
                   ):
-                      launcher_activity = activity
+                      launcher = activity
                       break
 
-              if launcher_activity is not None:
+              if launcher is not None:
                   break
 
-          if launcher_activity is None:
+          if launcher is None:
               raise SystemExit("Launcher activity not found.")
 
-          already_configured = False
+          configured = any(
+              data.get(f"{{{android}}}scheme") == "com.neromusic"
+              and data.get(f"{{{android}}}host") == "login-callback"
+              for intent_filter in launcher.findall("intent-filter")
+              for data in intent_filter.findall("data")
+          )
 
-          for intent_filter in launcher_activity.findall("intent-filter"):
-              for data in intent_filter.findall("data"):
-                  if (
-                      data.get(f"{{{android}}}scheme") == "com.neromusic"
-                      and data.get(f"{{{android}}}host") == "login-callback"
-                  ):
-                      already_configured = True
-
-          if not already_configured:
+          if not configured:
               intent_filter = ET.SubElement(
-                  launcher_activity, "intent-filter"
+                  launcher, "intent-filter"
               )
 
               ET.SubElement(
@@ -161,16 +163,16 @@ jobs:
               xml_declaration=True,
           )
 
-          print("Android permissions and deep link configured.")
+          print("Android manifest configured successfully.")
           PY
 
       - name: Install Flutter dependencies
         run: flutter pub get
 
-      - name: Generate Nero Music launcher icons
+      - name: Generate launcher icons
         run: dart run flutter_launcher_icons
 
-      - name: Format Dart source and tests
+      - name: Format Dart files
         run: dart format lib test
 
       - name: Analyze Flutter project
@@ -182,17 +184,18 @@ jobs:
       - name: Build release APK
         run: flutter build apk --release
 
-      - name: Verify release APK
+      - name: Verify APK
         shell: bash
         run: |
           APK="build/app/outputs/flutter-apk/app-release.apk"
           test -s "$APK"
-          echo "Verified APK: $APK"
+          echo "APK successfully generated."
           ls -lh "$APK"
 
-      - name: Upload release APK artifact
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: nero-music-release-apk
           path: build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
+          
