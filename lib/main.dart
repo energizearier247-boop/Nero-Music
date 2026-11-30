@@ -18,10 +18,11 @@ const supabasePublishableKey = String.fromEnvironment(
   defaultValue: 'sb_publishable_t9RNQkKcc6oNRR6wqrujgg_-xJnXC-M',
 );
 
-const neroRed = Color(0xFFED174C);
-const neroPink = Color(0xFFFF4F91);
-const neroDark = Color(0xFF09090D);
-const neroDarkSurface = Color(0xFF15151D);
+// Monochrome design tokens shared across the existing NERO MUSIC screens.
+const neroRed = Color(0xFFF5F5F7); // Kept as a compatibility token for existing widgets.
+const neroPink = Color(0xFF9A9AA2); // Secondary monochrome accent.
+const neroDark = Color(0xFF0D0D0F);
+const neroDarkSurface = Color(0xFF202024);
 const neroAuthRedirectUrl = 'com.neromusic://login-callback';
 
 /// Root messenger key for notifications that must be shown after async work.
@@ -155,35 +156,107 @@ class NeroMusicAppState extends State<NeroMusicApp> {
 
   ThemeData _theme(Brightness brightness) {
     final dark = brightness == Brightness.dark;
+    const lightBackground = Color(0xFFF5F5F6);
+    const lightSurface = Color(0xFFFFFFFF);
+    final foreground = dark ? const Color(0xFFF5F5F7) : const Color(0xFF17171A);
+    final secondary = dark ? const Color(0xFF9A9AA2) : const Color(0xFF68686F);
+    final surface = dark ? neroDarkSurface : lightSurface;
     final scheme = ColorScheme.fromSeed(
-      seedColor: neroRed,
+      seedColor: dark ? const Color(0xFFF5F5F7) : const Color(0xFF202024),
       brightness: brightness,
-      primary: neroRed,
-      secondary: neroPink,
-      surface: dark ? neroDarkSurface : const Color(0xFFF5F3F6),
+      primary: foreground,
+      onPrimary: dark ? neroDark : Colors.white,
+      secondary: secondary,
+      onSecondary: dark ? neroDark : Colors.white,
+      surface: surface,
+      onSurface: foreground,
+      surfaceContainerHighest: dark ? const Color(0xFF29292E) : lightBackground,
+      outline: dark ? const Color(0xFF38383E) : const Color(0xFFD8D8DC),
+    );
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(20),
+      side: BorderSide(color: scheme.outline.withValues(alpha: 0.72)),
     );
     return ThemeData(
       useMaterial3: true,
       brightness: brightness,
       colorScheme: scheme,
-      scaffoldBackgroundColor: dark ? neroDark : const Color(0xFFFFF9FC),
+      scaffoldBackgroundColor: dark ? neroDark : lightBackground,
       appBarTheme: AppBarTheme(
-        backgroundColor: dark ? neroDark : const Color(0xFFFFF9FC),
-        foregroundColor: dark ? Colors.white : const Color(0xFF17131A),
+        backgroundColor: dark ? neroDark : lightBackground,
+        foregroundColor: foreground,
         elevation: 0,
+        centerTitle: false,
+        titleTextStyle: TextStyle(
+          color: foreground,
+          fontSize: 22,
+          fontWeight: FontWeight.w800,
+        ),
       ),
-      cardColor: dark ? neroDarkSurface : Colors.white,
+      cardColor: surface,
+      cardTheme: CardThemeData(
+        color: surface,
+        elevation: 0,
+        margin: const EdgeInsets.only(bottom: 12),
+        shape: shape,
+        clipBehavior: Clip.antiAlias,
+      ),
+      dividerColor: scheme.outline.withValues(alpha: 0.7),
+      iconTheme: IconThemeData(color: secondary),
+      textTheme: Typography.material2021().black.apply(
+        bodyColor: foreground,
+        displayColor: foreground,
+      ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: dark ? neroDarkSurface : Colors.white,
-        indicatorColor: neroRed.withValues(alpha: 0.16),
+        backgroundColor: dark ? const Color(0xFF17171A) : lightSurface,
+        indicatorColor: dark ? const Color(0xFF303036) : const Color(0xFFE7E7EA),
+        elevation: 0,
+        height: 72,
+        labelTextStyle: WidgetStateProperty.resolveWith((states) => TextStyle(
+          color: states.contains(WidgetState.selected) ? foreground : secondary,
+          fontSize: 11,
+          fontWeight: states.contains(WidgetState.selected)
+              ? FontWeight.w700
+              : FontWeight.w500,
+        )),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: dark ? neroDarkSurface : const Color(0xFFF1EDF2),
+        fillColor: dark ? neroDarkSurface : const Color(0xFFECECEF),
+        hintStyle: TextStyle(color: secondary),
+        prefixIconColor: secondary,
+        suffixIconColor: secondary,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 17),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(color: scheme.outline),
         ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(color: scheme.outline.withValues(alpha: 0.7)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(18),
+          borderSide: BorderSide(color: foreground, width: 1.4),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        backgroundColor: surface,
+        selectedColor: dark ? const Color(0xFF303036) : const Color(0xFFE3E3E7),
+        side: BorderSide(color: scheme.outline),
+        shape: const StadiumBorder(),
+        labelStyle: TextStyle(color: foreground),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith((states) =>
+            states.contains(WidgetState.selected) ? neroDark : secondary),
+        trackColor: WidgetStateProperty.resolveWith((states) =>
+            states.contains(WidgetState.selected) ? foreground : scheme.outline),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        backgroundColor: dark ? const Color(0xFF303036) : const Color(0xFF242428),
+        contentTextStyle: const TextStyle(color: Colors.white),
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }
@@ -233,7 +306,7 @@ class WelcomeScreen extends StatelessWidget {
                         ),
                       ],
                     ),
-                    child: const Icon(Icons.graphic_eq, size: 58, color: Colors.white),
+                    child: const Icon(Icons.graphic_eq, size: 58, color: neroDark),
                   ),
                 ),
                 const SizedBox(height: 26),
@@ -1117,7 +1190,7 @@ class _BannerControl extends StatelessWidget {
             shape: const CircleBorder(),
             child: IconButton(
               onPressed: onPressed,
-              color: Colors.white,
+              color: prominent ? neroDark : Colors.white,
               iconSize: prominent ? 34 : 27,
               icon: Icon(icon),
               tooltip: label,
@@ -1347,17 +1420,17 @@ class _SubscriptionScreenState extends State<SubscriptionScreen> {
       Container(
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          gradient: const LinearGradient(colors: [neroRed, neroPink]),
+          gradient: const LinearGradient(colors: [Color(0xFFE7E7EA), Color(0xFFBFC0C5)]),
           borderRadius: BorderRadius.circular(24),
         ),
         child: const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.headphones, color: Colors.white, size: 34),
+          Icon(Icons.headphones, color: neroDark, size: 34),
           SizedBox(height: 18),
-          Text('LISTENER MONTHLY', style: TextStyle(color: Colors.white70, fontWeight: FontWeight.w700, letterSpacing: 1.2)),
+          Text('LISTENER MONTHLY', style: TextStyle(color: Color(0xFF44444A), fontWeight: FontWeight.w700, letterSpacing: 1.2)),
           SizedBox(height: 8),
-          Text('₦2,000 / month', style: TextStyle(color: Colors.white, fontSize: 28, fontWeight: FontWeight.w900)),
+          Text('₦2,000 / month', style: TextStyle(color: neroDark, fontSize: 28, fontWeight: FontWeight.w900)),
           SizedBox(height: 8),
-          Text('Stream music with a monthly membership.', style: TextStyle(color: Colors.white)),
+          Text('Stream music with a monthly membership.', style: TextStyle(color: Color(0xFF303036))),
         ]),
       ),
       const SizedBox(height: 22),
@@ -1575,7 +1648,7 @@ class _PrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) => SizedBox(height: 54, child: FilledButton(
     onPressed: onPressed,
-    style: FilledButton.styleFrom(backgroundColor: neroRed, foregroundColor: Colors.white, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
+    style: FilledButton.styleFrom(backgroundColor: neroRed, foregroundColor: neroDark, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
     child: Text(label, style: const TextStyle(fontWeight: FontWeight.bold)),
   ));
 }
